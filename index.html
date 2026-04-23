@@ -386,16 +386,17 @@
 
     <div class="folder-row">
       <label>CLIENT ID</label>
-      <input type="text" id="clientId" placeholder="your-client-id.apps.googleusercontent.com" />
+      <input type="text" id="clientId" placeholder="your-client-id.apps.googleusercontent.com" oninput="saveSettings()" />
     </div>
     <div class="folder-row">
       <label>FOLDER ID</label>
-      <input type="text" id="folderId" placeholder="Google Drive フォルダID（省略可）" />
+      <input type="text" id="folderId" placeholder="Google Drive フォルダID（省略可）" oninput="saveSettings()" />
     </div>
     <div style="display:flex; gap:10px; margin-top:4px;">
       <button class="btn-sm" id="authBtn" onclick="handleAuth()" style="flex:1">Googleでサインイン</button>
       <span id="authStatus" style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);display:flex;align-items:center;">未認証</span>
     </div>
+    <p style="font-family:'Space Mono',monospace;font-size:10px;color:#444;margin-top:10px;">※ IDはこのブラウザに自動保存されます</p>
   </div>
 
   <!-- Action Buttons -->
@@ -475,6 +476,24 @@
 // ════════════════════════════════════════
 let isAuthed = false;
 let selectedImages = []; // { file, dataUrl }
+
+// ════════════════════════════════════════
+//  Settings (localStorage)
+// ════════════════════════════════════════
+function saveSettings() {
+  localStorage.setItem('ds_clientId', document.getElementById('clientId').value.trim());
+  localStorage.setItem('ds_folderId', document.getElementById('folderId').value.trim());
+}
+
+function loadSettings() {
+  const clientId = localStorage.getItem('ds_clientId');
+  const folderId = localStorage.getItem('ds_folderId');
+  if (clientId) document.getElementById('clientId').value = clientId;
+  if (folderId) document.getElementById('folderId').value = folderId;
+  if (clientId) log('設定を読み込みました。サインインしてください。', 'info');
+}
+
+window.addEventListener('DOMContentLoaded', loadSettings);
 
 // ════════════════════════════════════════
 //  Logging
