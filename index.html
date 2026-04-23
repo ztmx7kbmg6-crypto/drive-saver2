@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drive Saver</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --border: #2a2a2a;
+      --accent: #e8ff47;
+      --accent2: #47c8ff;
+      --text: #f0f0f0;
+      --muted: #666;
+      --danger: #ff4747;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans JP', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 40px 20px;
+      overflow-x: hidden;
+    }
+
+    /* ── noise overlay ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* ── header ── */
+    header {
+      margin-bottom: 48px;
+      text-align: left;
+    }
+
+    .logo {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.35em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-family: 'Space Mono', monospace;
+      font-size: clamp(28px, 6vw, 42px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span { color: var(--accent); }
+
+    .subtitle {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    /* ── setup card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .card-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      padding: 10px 14px;
+      border-radius: 3px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: var(--accent); }
+    input::placeholder { color: #444; }
+
+    /* ── main action buttons ── */
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .btn-main {
+      position: relative;
+      padding: 22px 16px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.2s, transform 0.15s;
+      overflow: hidden;
+    }
+    .btn-main::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      background: linear-gradient(135deg, rgba(232,255,71,0.08), transparent);
+      transition: opacity 0.2s;
+    }
+    .btn-main:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn-main:hover::after { opacity: 1; }
+    .btn-main:active { transform: translateY(0); }
+
+    .btn-main .btn-icon {
+      font-size: 26px;
+      display: block;
+      margin-bottom: 12px;
+    }
+    .btn-main .btn-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .btn-main .btn-desc {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    /* ── status log ── */
+    .log-area {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 16px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      min-height: 60px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    .log-entry {
+      padding: 3px 0;
+      border-bottom: 1px solid #1e1e1e;
+      color: var(--muted);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .log-entry:last-child { border-bottom: none; }
+    .log-entry.ok .log-msg { color: var(--accent); }
+    .log-entry.err .log-msg { color: var(--danger); }
+    .log-entry.info .log-msg { color: var(--accent2); }
+    .log-time { flex-shrink: 0; opacity: 0.4; }
+
+    /* ── modal overlay ── */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      backdrop-filter: blur(4px);
+    }
+    .modal-bg.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 28px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .modal-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-title span { color: var(--accent); }
+
+    /* ── image source choice ── */
+    .source-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .source-btn {
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+    .source-btn:hover { border-color: var(--accent2); }
+    .source-btn .src-icon { font-size: 28px; display: block; margin-bottom: 8px; }
+
+    /* ── preview grid ── */
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .preview-item {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .preview-item .remove-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(255,71,71,0.85);
+      border: none;
+      color: white;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    /* ── bottom modal buttons ── */
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .btn-sm {
+      flex: 1;
+      padding: 11px;
+      border-radius: 3px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .btn-sm.primary {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .btn-sm.primary:hover { background: #d4eb30; }
+    .btn-sm:not(.primary):hover { border-color: var(--muted); }
+
+    /* ── hidden file inputs ── */
+    #fileInputCamera,
+    #fileInputGallery { display: none; }
+
+    /* ── progress spinner ── */
+    .spinner {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border: 2px solid #333;
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── folder name row ── */
+    .folder-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .folder-row label {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.2em;
+      white-space: nowrap;
+    }
+    .folder-row input { flex: 1; }
+
+    /* ── scrollbar ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="logo">// Drive Saver</div>
+    <h1>Save to<br /><span>Drive.</span></h1>
+    <p class="subtitle">クリップボード・写真をGoogle Driveに即保存</p>
+  </header>
+
+  <!-- Google API Setup -->
+  <div class="card">
+    <div class="card-label">// Google Drive 設定</div>
+
+    <div class="folder-row">
+      <label>CLIENT ID</label>
+      <input type="text" id="clientId" placeholder="your-client-id.apps.googleusercontent.com" />
+    </div>
+    <div class="folder-row">
+      <label>FOLDER ID</label>
+      <input type="text" id="folderId" placeholder="Google Drive フォルダID（省略可）" />
+    </div>
+    <div style="display:flex; gap:10px; margin-top:4px;">
+      <button class="btn-sm" id="authBtn" onclick="handleAuth()" style="flex:1">Googleでサインイン</button>
+      <span id="authStatus" style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);display:flex;align-items:center;">未認証</span>
+    </div>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="actions">
+    <button class="btn-main" onclick="saveText()">
+      <span class="btn-icon">📋</span>
+      <span class="btn-title">テキストを保存</span>
+      <span class="btn-desc">クリップボードの内容を .txt で保存</span>
+    </button>
+    <button class="btn-main" onclick="openImageModal()">
+      <span class="btn-icon">🖼️</span>
+      <span class="btn-title">画像を保存</span>
+      <span class="btn-desc">カメラ撮影 or フォルダから選択</span>
+    </button>
+  </div>
+
+  <!-- Status Log -->
+  <div class="card-label" style="margin-bottom:8px;">// ログ</div>
+  <div class="log-area" id="logArea">
+    <div class="log-entry info">
+      <span class="log-time">--:--</span>
+      <span class="log-msg">準備完了。Google でサインインしてください。</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ Image Modal ══ -->
+<div class="modal-bg" id="imageModal">
+  <div class="modal">
+    <div class="modal-title"><span>📸</span> 画像を選択</div>
+
+    <!-- Step 1: source choice -->
+    <div id="stepSource">
+      <div class="source-btns">
+        <button class="source-btn" onclick="triggerCamera()">
+          <span class="src-icon">📷</span>
+          カメラで撮影
+        </button>
+        <button class="source-btn" onclick="triggerGallery()">
+          <span class="src-icon">🗂️</span>
+          フォルダから選択
+        </button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-sm" onclick="closeImageModal()">キャンセル</button>
+      </div>
+    </div>
+
+    <!-- Step 2: preview & confirm -->
+    <div id="stepPreview" style="display:none;">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;font-family:'Space Mono',monospace;">
+        選択済み: <span id="imgCount" style="color:var(--accent)">0</span> 枚
+        — まとめて1ファイル(PDF)として保存します
+      </p>
+      <div class="preview-grid" id="previewGrid"></div>
+      <div class="modal-actions">
+        <button class="btn-sm" onclick="goBackToSource()">← 戻る</button>
+        <button class="btn-sm" onclick="addMoreImages()">追加</button>
+        <button class="btn-sm primary" id="uploadBtn" onclick="uploadImages()">Driveに保存</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Hidden file inputs -->
+<input type="file" id="fileInputCamera" accept="image/*" capture="environment" multiple onchange="handleFiles(this.files)" />
+<input type="file" id="fileInputGallery" accept="image/*" multiple onchange="handleFiles(this.files)" />
+
+<!-- Google API -->
+<script src="https://apis.google.com/js/api.js"></script>
+
+<script>
+// ════════════════════════════════════════
+//  State
+// ════════════════════════════════════════
+let isAuthed = false;
+let selectedImages = []; // { file, dataUrl }
+
+// ════════════════════════════════════════
+//  Logging
+// ════════════════════════════════════════
+function log(msg, type = 'info') {
+  const area = document.getElementById('logArea');
+  const now = new Date();
+  const t = now.toTimeString().slice(0,8);
+  const entry = document.createElement('div');
+  entry.className = `log-entry ${type}`;
+  entry.innerHTML = `<span class="log-time">${t}</span><span class="log-msg">${msg}</span>`;
+  area.appendChild(entry);
+  area.scrollTop = area.scrollHeight;
+}
+
+// ════════════════════════════════════════
+//  Google Auth (OAuth2 via GIS)
+// ════════════════════════════════════════
+let tokenClient;
+
+function handleAuth() {
+  const clientId = document.getElementById('clientId').value.trim();
+  if (!clientId) { log('Client ID を入力してください', 'err'); return; }
+
+  gapi.load('client', async () => {
+    await gapi.client.init({
+      discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'],
+    });
+
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: 'https://www.googleapis.com/auth/drive.file',
+      callback: (resp) => {
+        if (resp.error) { log('認証エラー: ' + resp.error, 'err'); return; }
+        isAuthed = true;
+        document.getElementById('authStatus').textContent = '✓ 認証済み';
+        document.getElementById('authStatus').style.color = 'var(--accent)';
+        log('Google Drive に接続しました', 'ok');
+      },
+    });
+    tokenClient.requestAccessToken();
+  });
+}
+
+// ════════════════════════════════════════
+//  Save Text (Clipboard → .txt → Drive)
+// ════════════════════════════════════════
+async function saveText() {
+  if (!isAuthed) { log('先にGoogleでサインインしてください', 'err'); return; }
+
+  let text;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch (e) {
+    log('クリップボードの読み取りに失敗しました（権限を確認）', 'err');
+    return;
+  }
+  if (!text) { log('クリップボードが空です', 'err'); return; }
+
+  log('クリップボードを取得しました (' + text.length + '文字)');
+
+  const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0,19);
+  const filename = `clipboard_${ts}.txt`;
+
+  try {
+    await uploadToDrive(new Blob([text], { type: 'text/plain' }), filename, 'text/plain');
+    log(`"${filename}" を保存しました`, 'ok');
+  } catch (e) {
+    log('保存失敗: ' + e.message, 'err');
+  }
+}
+
+// ════════════════════════════════════════
+//  Image Modal
+// ════════════════════════════════════════
+function openImageModal() {
+  if (!isAuthed) { log('先にGoogleでサインインしてください', 'err'); return; }
+  document.getElementById('imageModal').classList.add('open');
+  showStep('stepSource');
+}
+
+function closeImageModal() {
+  document.getElementById('imageModal').classList.remove('open');
+  selectedImages = [];
+}
+
+function showStep(id) {
+  ['stepSource','stepPreview'].forEach(s => {
+    document.getElementById(s).style.display = s === id ? '' : 'none';
+  });
+}
+
+function goBackToSource() {
+  selectedImages = [];
+  document.getElementById('previewGrid').innerHTML = '';
+  showStep('stepSource');
+}
+
+function triggerCamera()  { document.getElementById('fileInputCamera').click(); }
+function triggerGallery() { document.getElementById('fileInputGallery').click(); }
+function addMoreImages()  { document.getElementById('fileInputGallery').click(); }
+
+function handleFiles(files) {
+  if (!files || !files.length) return;
+  Array.from(files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      selectedImages.push({ file, dataUrl: e.target.result });
+      renderPreviews();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderPreviews() {
+  const grid = document.getElementById('previewGrid');
+  grid.innerHTML = '';
+  selectedImages.forEach((img, i) => {
+    const div = document.createElement('div');
+    div.className = 'preview-item';
+    div.innerHTML = `
+      <img src="${img.dataUrl}" />
+      <button class="remove-btn" onclick="removeImage(${i})">✕</button>
+    `;
+    grid.appendChild(div);
+  });
+  document.getElementById('imgCount').textContent = selectedImages.length;
+  showStep('stepPreview');
+}
+
+function removeImage(idx) {
+  selectedImages.splice(idx, 1);
+  if (selectedImages.length === 0) { goBackToSource(); return; }
+  renderPreviews();
+}
+
+// ════════════════════════════════════════
+//  Upload Images → PDF → Drive
+// ════════════════════════════════════════
+async function uploadImages() {
+  if (!selectedImages.length) return;
+  const btn = document.getElementById('uploadBtn');
+  btn.disabled = true;
+  btn.innerHTML = '送信中<span class="spinner"></span>';
+
+  try {
+    const pdfBlob = await imagesToPdf(selectedImages.map(i => i.dataUrl));
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0,19);
+    const filename = `photos_${ts}.pdf`;
+    await uploadToDrive(pdfBlob, filename, 'application/pdf');
+    log(`${selectedImages.length}枚を "${filename}" として保存しました`, 'ok');
+    closeImageModal();
+  } catch (e) {
+    log('画像の保存失敗: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Driveに保存';
+  }
+}
+
+// ── Simple PDF builder (pure JS, no lib needed) ──
+async function imagesToPdf(dataUrls) {
+  // Build PDF manually with image pages
+  const pages = await Promise.all(dataUrls.map(loadImageDimensions));
+
+  let pdfParts = [];
+  let offsets = [];
+  let pos = 0;
+
+  const enc = s => new TextEncoder().encode(s);
+
+  const w = (s) => { const b = enc(s); pdfParts.push(b); pos += b.length; };
+
+  // Header
+  w('%PDF-1.4\n');
+
+  // We'll store object positions
+  const objOffsets = {};
+
+  // For each image, embed as XObject
+  // Object numbering: 1=catalog, 2=pages, 3..3+N-1=page_i, 3+N..=xobj_i
+  const N = pages.length;
+
+  // Collect image streams first to know lengths
+  const imgObjs = pages.map((p, i) => ({
+    objNum: 3 + N + i,
+    width: p.width,
+    height: p.height,
+    data: p.data,          // raw base64 jpeg data
+    dataLen: p.dataLen,
+  }));
+  const pageObjs = pages.map((p, i) => ({
+    objNum: 3 + i,
+    imgObjNum: 3 + N + i,
+    width: p.width,
+    height: p.height,
+  }));
+
+  // Object 1: Catalog
+  objOffsets[1] = pos;
+  w(`1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n`);
+
+  // Object 2: Pages
+  const kidsRef = pageObjs.map(p => `${p.objNum} 0 R`).join(' ');
+  objOffsets[2] = pos;
+  w(`2 0 obj\n<< /Type /Pages /Kids [${kidsRef}] /Count ${N} >>\nendobj\n`);
+
+  // Page objects
+  for (const pg of pageObjs) {
+    objOffsets[pg.objNum] = pos;
+    const contentObjNum = pg.objNum + N * 2; // separate content stream
+    w(`${pg.objNum} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pg.width} ${pg.height}] `);
+    w(`/Resources << /XObject << /Im${pg.objNum} ${pg.imgObjNum} 0 R >> >> `);
+    w(`/Contents ${contentObjNum} 0 R >>\nendobj\n`);
+  }
+
+  // Content stream objects (draw image)
+  for (const pg of pageObjs) {
+    const contentObjNum = pg.objNum + N * 2;
+    const stream = `q ${pg.width} 0 0 ${pg.height} 0 0 cm /Im${pg.objNum} Do Q`;
+    objOffsets[contentObjNum] = pos;
+    w(`${contentObjNum} 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`);
+  }
+
+  // Image XObject objects
+  for (const img of imgObjs) {
+    objOffsets[img.objNum] = pos;
+    const header = `${img.objNum} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.dataLen} >>\nstream\n`;
+    w(header);
+    pdfParts.push(img.data);
+    pos += img.dataLen;
+    w(`\nendstream\nendobj\n`);
+  }
+
+  // xref
+  const xrefPos = pos;
+  const allObjNums = [1, 2, ...pageObjs.map(p=>p.objNum), ...pageObjs.map(p=>p.objNum + N*2), ...imgObjs.map(i=>i.objNum)];
+  const maxObj = Math.max(...allObjNums);
+
+  w(`xref\n0 ${maxObj + 1}\n`);
+  w(`0000000000 65535 f \n`);
+  for (let i = 1; i <= maxObj; i++) {
+    const off = objOffsets[i];
+    if (off !== undefined) {
+      w(String(off).padStart(10, '0') + ' 00000 n \n');
+    } else {
+      w(`0000000000 65535 f \n`);
+    }
+  }
+
+  w(`trailer\n<< /Size ${maxObj + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`);
+
+  // Combine all parts
+  const totalLen = pdfParts.reduce((a, b) => a + b.length, 0);
+  const out = new Uint8Array(totalLen);
+  let offset = 0;
+  for (const part of pdfParts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return new Blob([out], { type: 'application/pdf' });
+}
+
+function loadImageDimensions(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      // Re-encode as JPEG for the PDF stream
+      const canvas = document.createElement('canvas');
+      // Limit to reasonable size
+      const MAX = 1200;
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (w > MAX || h > MAX) {
+        if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+        else       { w = Math.round(w * MAX / h); h = MAX; }
+      }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      canvas.toBlob(blob => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const ab = e.target.result;
+          resolve({ width: w, height: h, data: new Uint8Array(ab), dataLen: ab.byteLength });
+        };
+        reader.readAsArrayBuffer(blob);
+      }, 'image/jpeg', 0.88);
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+
+// ════════════════════════════════════════
+//  Upload to Google Drive (multipart)
+// ════════════════════════════════════════
+async function uploadToDrive(blob, filename, mimeType) {
+  const folderId = document.getElementById('folderId').value.trim();
+  const token = gapi.client.getToken();
+  if (!token) throw new Error('未認証');
+
+  const metadata = { name: filename, mimeType };
+  if (folderId) metadata.parents = [folderId];
+
+  const boundary = '-------drivesaver_boundary';
+  const delimiter = `\r\n--${boundary}\r\n`;
+  const closeDelimiter = `\r\n--${boundary}--`;
+
+  const metaStr = JSON.stringify(metadata);
+  const enc = new TextEncoder();
+
+  const part1 = enc.encode(
+    delimiter +
+    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+    metaStr +
+    delimiter +
+    `Content-Type: ${mimeType}\r\n\r\n`
+  );
+  const part3 = enc.encode(closeDelimiter);
+
+  const fileData = new Uint8Array(await blob.arrayBuffer());
+
+  const body = new Uint8Array(part1.length + fileData.length + part3.length);
+  body.set(part1, 0);
+  body.set(fileData, part1.length);
+  body.set(part3, part1.length + fileData.length);
+
+  const response = await fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + token.access_token,
+        'Content-Type': `multipart/related; boundary="${boundary}"`,
+        'Content-Length': body.length,
+      },
+      body,
+    }
+  );
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.error?.message || response.statusText);
+  }
+  return response.json();
+}
+</script>
+
+<!-- Google Identity Services -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+</body>
+</html>
